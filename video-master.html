@@ -235,6 +235,19 @@
       z-index: 400; border: 1px solid var(--border); animation: fadeIn .2s ease; max-width: 90vw; }
     .toast[hidden] { display: none; }
 
+    /* 统计面板 */
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .stat-tile { background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 13px 8px; text-align: center; }
+    .stat-value { font-size: 24px; font-weight: 800; color: var(--primary); line-height: 1.2; }
+    .stat-label { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+    .stat-row { display: flex; align-items: center; gap: 10px; }
+    .stat-row .stat-name { width: 74px; font-size: 13px; overflow: hidden; text-overflow: ellipsis;
+      white-space: nowrap; flex-shrink: 0; }
+    .stat-bar-wrap { flex: 1; height: 8px; background: var(--card); border-radius: 999px; overflow: hidden; }
+    .stat-bar { display: block; height: 100%; background: var(--primary); border-radius: 999px; }
+    .stat-row .stat-num { width: 30px; text-align: right; font-size: 12px; color: var(--text-muted); flex-shrink: 0; }
+
     @media (max-width: 640px) {
       .brand h1 { font-size: 16px; }
       .header-actions .btn { padding: 8px 12px; }
@@ -254,6 +267,7 @@
         <span class="count" id="videoCount">0 部</span>
       </div>
       <div class="header-actions">
+        <button class="btn btn-ghost" id="statsBtn" title="查看统计">统计</button>
         <button class="btn btn-ghost" id="exportBtn" title="导出备份">导出</button>
         <button class="btn btn-ghost" id="importBtn" title="导入备份">导入</button>
         <input type="file" id="importFile" accept=".json,application/json" hidden />
@@ -426,6 +440,20 @@
       </div>
       <div class="modal-footer">
         <button class="btn btn-ghost" data-close="categoryModal" type="button">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 统计弹窗 -->
+  <div class="modal-overlay" id="statsModal" hidden>
+    <div class="modal">
+      <div class="modal-header">
+        <h2>统计</h2>
+        <button class="icon-btn" data-close="statsModal" type="button">✕</button>
+      </div>
+      <div class="modal-body" id="statsBody"></div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close="statsModal" type="button">关闭</button>
       </div>
     </div>
   </div>
@@ -998,6 +1026,66 @@
       reader.readAsText(file);
     }
 
+    // ---------- 统计 ----------
+    function renderStats() {
+      var total = state.videos.length;
+      var rated = state.videos.filter(function (v) { return v.rating > 0; });
+      var avg = rated.length
+        ? rated.reduce(function (s, v) { return s + v.rating; }, 0) / rated.length
+        : 0;
+
+      var html = '<div class="stats-grid">' +
+        '<div class="stat-tile"><div class="stat-value">' + total + '</div><div class="stat-label">总条目</div></div>' +
+        '<div class="stat-tile"><div class="stat-value">' + rated.length + '</div><div class="stat-label">已评分</div></div>' +
+        '<div class="stat-tile"><div class="stat-value">' + (rated.length ? avg.toFixed(1) : '—') + '</div><div class="stat-label">平均评分</div></div>' +
+        '</div>';
+
+      if (!total) {
+        html += '<p class="crop-hint">还没有数据，添加条目后这里会显示统计。</p>';
+        $('statsBody').innerHTML = html;
+        return;
+      }
+
+      var counts = state.categories.map(function (c) {
+        return {
+          name: c,
+          n: state.videos.filter(function (v) { return (v.categories || []).indexOf(c) >= 0; }).length
+        };
+      }).filter(function (x) { return x.n > 0; }).sort(function (a, b) { return b.n - a.n; });
+
+      if (counts.length) {
+        var max = counts[0].n;
+        html += '<div class="detail-section"><span class="lbl">分类分布</span>' +
+          counts.map(function (x) {
+            return '<div class="stat-row">' +
+              '<span class="stat-name">' + escapeHtml(x.name) + '</span>' +
+              '<span class="stat-bar-wrap"><span class="stat-bar" style="width:' +
+                Math.round(x.n / max * 100) + '%"></span></span>' +
+              '<span class="stat-num">' + x.n + '</span>' +
+            '</div>';
+          }).join('') + '</div>';
+      }
+
+      var actressCount = {};
+      state.videos.forEach(function (v) {
+        (v.actresses || []).forEach(function (a) {
+          actressCount[a] = (actressCount[a] || 0) + 1;
+        });
+      });
+      var top = Object.keys(actressCount).map(function (a) {
+        return { name: a, n: actressCount[a] };
+      }).sort(function (a, b) { return b.n - a.n; }).slice(0, 5);
+
+      if (top.length) {
+        html += '<div class="detail-section"><span class="lbl">常见演员</span><div class="detail-tags">' +
+          top.map(function (a) {
+            return '<span class="tag">' + escapeHtml(a.name) + ' · ' + a.n + '</span>';
+          }).join('') + '</div></div>';
+      }
+
+      $('statsBody').innerHTML = html;
+    }
+
     // ---------- 事件绑定 ----------
     $('addVideoBtn').addEventListener('click', function () { openVideoModal(null); });
     $('saveVideoBtn').addEventListener('click', saveVideo);
@@ -1128,16 +1216,19 @@
     $('importBtn').addEventListener('click', function () { $('importFile').click(); });
     $('importFile').addEventListener('change', function (e) { importData(e.target.files[0]); e.target.value = ''; });
 
+    // 统计
+    $('statsBtn').addEventListener('click', function () { renderStats(); openModal($('statsModal')); });
+
     // 关闭弹窗
     document.querySelectorAll('[data-close]').forEach(function (btn) {
       btn.addEventListener('click', function () { closeModal($(btn.dataset.close)); });
     });
-    [$('videoModal'), $('cropModal'), $('detailModal'), $('categoryModal')].forEach(function (m) {
+    [$('videoModal'), $('cropModal'), $('detailModal'), $('categoryModal'), $('statsModal')].forEach(function (m) {
       m.addEventListener('click', function (e) { if (e.target === m) closeModal(m); });
     });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
-        [$('videoModal'), $('cropModal'), $('detailModal'), $('categoryModal')].forEach(function (m) {
+        [$('videoModal'), $('cropModal'), $('detailModal'), $('categoryModal'), $('statsModal')].forEach(function (m) {
           if (!m.hidden) closeModal(m);
         });
         $('lightbox').hidden = true;
