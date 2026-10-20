@@ -81,6 +81,7 @@ https://z34ii.github.io/video-master/video-master.html
 video-master/
 ├── video-master.html   # 全部内容：HTML 结构 + CSS 样式 + JS 逻辑
 ├── README.md
+├── 开发复盘.md
 └── .gitignore
 ```
 
@@ -100,6 +101,32 @@ video-master/
 - **容量有限**：受 localStorage 约 5MB 上限约束，不适合存放大量高清封面
 - **资源链接仅作记录**：本工具只在条目里保存链接文本，方便你复制，**自身不下载、不解析、不播放任何内容**
 - 没有内置的回收站，删除操作需要二次确认后才会执行
+
+## 🤖 使用的 Agent
+
+本项目使用 **Claude Code**（Anthropic 的命令行 AI Agent）完成开发。Agent 负责编写代码、执行 Git 命令和排查报错；我负责确定需求、验收效果，以及决定哪些内容可以提交、分支如何划分。
+
+## 🌿 开发过程
+
+项目采用简单的分支模型：
+
+```
+main          ← 稳定版本
+  ↑
+dev           ← 日常开发与整合
+  ↑
+feature/xxx   ← 具体功能开发
+```
+
+实际流程：
+
+1. 在 `feature/stats` 分支上开发「统计面板」（展示条目总数、平均评分、分类分布）
+2. 功能完成并通过 JavaScript 语法检查后，推送分支
+3. 在 Gitee 上发起 `feature/stats → dev` 的 Pull Request，完成合并
+4. 在 `dev` 上补充 README 和开发复盘
+5. `dev` 稳定后合并回 `main`
+
+开发过程中踩过的坑和思考记录在 [开发复盘.md](开发复盘.md) 里。
 
 ## 📄 许可证
 
