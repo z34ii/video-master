@@ -111,7 +111,7 @@
       background: rgba(255, 212, 121, 0.08); padding: 2px 8px; border-radius: 6px; align-self: flex-start; }
     .card-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .card-meta .chip { padding: 3px 10px; font-size: 12px; cursor: default; }
-    .card-actress { font-size: 12px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .card-cast { font-size: 12px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .card-date { font-size: 12px; color: var(--text-muted); }
     .card-actions { display: flex; gap: 8px; border-top: 1px solid var(--border); padding: 8px 13px; }
     .card-actions .btn { flex: 1; }
@@ -208,9 +208,9 @@
     .detail-tags { display: flex; flex-wrap: wrap; gap: 6px; }
     .detail-tags .tag { cursor: default; }
     .detail-rating { display: inline-flex; align-items: center; gap: 6px; font-size: 18px; color: var(--gold); font-weight: 700; }
-    .detail-magnet { display: flex; align-items: center; gap: 8px; background: var(--card);
+    .detail-link { display: flex; align-items: center; gap: 8px; background: var(--card);
       border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; }
-    .detail-magnet .magnet-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    .detail-link .link-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
       direction: rtl; text-align: left; font-family: "SFMono-Regular", Consolas, monospace; font-size: 13px; color: var(--text-muted); }
 
     /* 类别管理 */
@@ -282,7 +282,7 @@
       <div class="toolbar-right">
         <div class="search-box">
           <span class="search-icon">🔍</span>
-          <input type="text" id="searchInput" placeholder="搜索番号/名称/女优/时间" />
+          <input type="text" id="searchInput" placeholder="搜索编号/名称/演员/时间" />
         </div>
         <select class="select" id="sortSelect">
           <option value="created">最新添加</option>
@@ -324,8 +324,8 @@
 
         <div class="field-row">
           <div class="field">
-            <label for="codeInput">番号</label>
-            <input type="text" id="codeInput" placeholder="例如：ABC-123" />
+            <label for="codeInput">编号</label>
+            <input type="text" id="codeInput" placeholder="例如：ITEM-001" />
           </div>
           <div class="field">
             <label for="nameInput">名称（可选）</label>
@@ -334,18 +334,18 @@
         </div>
 
         <div class="field">
-          <label>女优（可多个）</label>
-          <div class="tag-input" id="actressInputBox">
-            <div class="tags" id="actressList" style="display:contents"></div>
-            <input type="text" id="actressInput" placeholder="输入女优名" />
-            <button class="btn btn-primary btn-sm" id="actressAddBtn" type="button">确认</button>
+          <label>演员（可多个）</label>
+          <div class="tag-input" id="castInputBox">
+            <div class="tags" id="castList" style="display:contents"></div>
+            <input type="text" id="castInput" placeholder="输入演员名" />
+            <button class="btn btn-primary btn-sm" id="castAddBtn" type="button">确认</button>
           </div>
         </div>
 
         <div class="field-row">
           <div class="field">
-            <label for="studioInput">片商</label>
-            <input type="text" id="studioInput" placeholder="出品方" />
+            <label for="makerInput">制作方</label>
+            <input type="text" id="makerInput" placeholder="出品方" />
           </div>
           <div class="field">
             <label>个人评分</label>
@@ -371,8 +371,8 @@
         </div>
 
         <div class="field">
-          <label for="magnetInput">磁力链接</label>
-          <textarea id="magnetInput" rows="2" placeholder="magnet:?xt=urn:btih:..."></textarea>
+          <label for="linkInput">资源链接</label>
+          <textarea id="linkInput" rows="2" placeholder="例如：https://example.com/item/123"></textarea>
         </div>
       </div>
       <div class="modal-footer">
@@ -468,7 +468,7 @@
     'use strict';
 
     var STORAGE_KEY = 'videoMasterData_v2';
-    var DEFAULT_CATEGORIES = ['剧情', '动漫', '欧美', '亚洲'];
+    var DEFAULT_CATEGORIES = ['电影', '剧集', '纪录片', '其他'];
     var ALL = '全部';
     var RATIO = 16 / 10;
 
@@ -481,7 +481,7 @@
     var editingId = null;
     var tempCoverOriginal = null;
     var tempCoverThumb = null;
-    var tempActresses = [];
+    var tempCast = [];
     var tempCategories = [];
     var detailId = null;
 
@@ -600,7 +600,7 @@
       var q = searchQuery.trim().toLowerCase();
       return state.videos.filter(function (v) {
         var matchCat = currentCategory === ALL || (v.categories || []).indexOf(currentCategory) >= 0;
-        var hay = [v.name, v.code, v.studio, v.date, (v.actresses || []).join(' ')].join(' ').toLowerCase();
+        var hay = [v.name, v.code, v.maker, v.date, (v.cast || []).join(' ')].join(' ').toLowerCase();
         var matchSearch = !q || hay.indexOf(q) >= 0;
         return matchCat && matchSearch;
       });
@@ -639,7 +639,7 @@
       var cats = (v.categories || []).slice(0, 3).map(function (c) {
         return '<span class="chip">' + escapeHtml(c) + '</span>';
       }).join('');
-      var actress = (v.actresses && v.actresses.length) ? '<span class="card-actress">👤 ' + escapeHtml(v.actresses.join(' / ')) + '</span>' : '';
+      var cast = (v.cast && v.cast.length) ? '<span class="card-cast">👤 ' + escapeHtml(v.cast.join(' / ')) + '</span>' : '';
       var date = v.date ? '<span class="card-date">📅 ' + escapeHtml(v.date) + '</span>' : '';
       var title = v.name || v.code || '未命名';
 
@@ -650,7 +650,7 @@
           (v.code ? '<span class="card-code">' + escapeHtml(v.code) + '</span>' : '') +
           (cats ? '<div class="card-meta">' + cats + '</div>' : '') +
           date +
-          actress +
+          cast +
         '</div>' +
         '<div class="card-actions">' +
           '<button class="btn btn-outline btn-sm" data-action="edit" data-id="' + v.id + '">编辑</button>' +
@@ -679,13 +679,13 @@
     function closeModal(el) { el.hidden = true; }
 
     function renderActressTags() {
-      var box = $('actressInputBox');
-      var input = $('actressInput');
+      var box = $('castInputBox');
+      var input = $('castInput');
       var holder = document.createElement('span');
-      var chipsHtml = tempActresses.map(function (a) {
+      var chipsHtml = tempCast.map(function (a) {
         return '<span class="tag">' + escapeHtml(a) + '<span class="tag-x" data-del="' + escapeHtml(a) + '">×</span></span>';
       }).join('');
-      var container = box.querySelector('#actressList');
+      var container = box.querySelector('#castList');
       container.innerHTML = chipsHtml;
       container.style.display = 'contents';
     }
@@ -707,15 +707,15 @@
       editingId = video ? video.id : null;
       tempCoverOriginal = video ? (video.coverOriginal || null) : null;
       tempCoverThumb = video ? (video.coverThumb || null) : null;
-      tempActresses = video && video.actresses ? video.actresses.slice() : [];
+      tempCast = video && video.cast ? video.cast.slice() : [];
       tempCategories = video && video.categories ? video.categories.slice() : [];
 
       $('videoModalTitle').textContent = video ? '编辑视频' : '添加视频';
       $('codeInput').value = video ? (video.code || '') : '';
       $('nameInput').value = video ? (video.name || '') : '';
-      $('studioInput').value = video ? (video.studio || '') : '';
+      $('makerInput').value = video ? (video.maker || '') : '';
       $('dateInput').value = video ? (video.date || '') : '';
-      $('magnetInput').value = video ? (video.magnet || '') : '';
+      $('linkInput').value = video ? (video.link || '') : '';
       var rating = video ? (video.rating || 0) : 0;
       $('ratingInput').value = rating;
       updateRatingLabel(rating);
@@ -733,12 +733,12 @@
     function saveVideo() {
       var code = $('codeInput').value.trim();
       var name = $('nameInput').value.trim();
-      var studio = $('studioInput').value.trim();
-      var magnet = $('magnetInput').value.trim();
+      var maker = $('makerInput').value.trim();
+      var link = $('linkInput').value.trim();
       var date = $('dateInput').value;
       var rating = parseFloat($('ratingInput').value) || 0;
 
-      if (!code && !name && !studio && !magnet && !tempCoverThumb) {
+      if (!code && !name && !maker && !link && !tempCoverThumb) {
         showToast('请至少填写一项信息');
         return;
       }
@@ -748,10 +748,10 @@
         name: name,
         code: code,
         date: date,
-        actresses: tempActresses.slice(),
-        studio: studio,
+        cast: tempCast.slice(),
+        maker: maker,
         rating: rating,
-        magnet: magnet,
+        link: link,
         categories: tempCategories.slice(),
         coverOriginal: tempCoverOriginal,
         coverThumb: tempCoverThumb,
@@ -788,7 +788,7 @@
       var cats = (video.categories || []).map(function (c) {
         return '<span class="tag">' + escapeHtml(c) + '</span>';
       }).join('');
-      var actresses = (video.actresses || []).map(function (a) {
+      var cast = (video.cast || []).map(function (a) {
         return '<span class="tag">' + escapeHtml(a) + '</span>';
       }).join('');
       var cover = video.coverOriginal || video.coverThumb;
@@ -805,18 +805,18 @@
       if (video.date) {
         html += '<div class="detail-section"><span class="lbl">时间</span><div>' + escapeHtml(formatDate(video.date)) + '</div></div>';
       }
-      if (video.actresses && video.actresses.length) {
-        html += '<div class="detail-section"><span class="lbl">女优</span><div class="detail-tags">' + actresses + '</div></div>';
+      if (video.cast && video.cast.length) {
+        html += '<div class="detail-section"><span class="lbl">演员</span><div class="detail-tags">' + cast + '</div></div>';
       }
-      if (video.studio) {
-        html += '<div class="detail-section"><span class="lbl">片商</span><div>' + escapeHtml(video.studio) + '</div></div>';
+      if (video.maker) {
+        html += '<div class="detail-section"><span class="lbl">制作方</span><div>' + escapeHtml(video.maker) + '</div></div>';
       }
       if (video.categories && video.categories.length) {
         html += '<div class="detail-section"><span class="lbl">类别</span><div class="detail-tags">' + cats + '</div></div>';
       }
-      if (video.magnet) {
-        html += '<div class="detail-section"><span class="lbl">磁力链接</span>' +
-          '<div class="detail-magnet"><span class="magnet-text">' + escapeHtml(video.magnet) + '</span>' +
+      if (video.link) {
+        html += '<div class="detail-section"><span class="lbl">资源链接</span>' +
+          '<div class="detail-link"><span class="link-text">' + escapeHtml(video.link) + '</span>' +
           '<button class="btn btn-outline btn-sm" id="detailCopyBtn" type="button">复制</button></div></div>';
       }
 
@@ -1066,14 +1066,14 @@
           }).join('') + '</div>';
       }
 
-      var actressCount = {};
+      var castCount = {};
       state.videos.forEach(function (v) {
-        (v.actresses || []).forEach(function (a) {
-          actressCount[a] = (actressCount[a] || 0) + 1;
+        (v.cast || []).forEach(function (a) {
+          castCount[a] = (castCount[a] || 0) + 1;
         });
       });
-      var top = Object.keys(actressCount).map(function (a) {
-        return { name: a, n: actressCount[a] };
+      var top = Object.keys(castCount).map(function (a) {
+        return { name: a, n: castCount[a] };
       }).sort(function (a, b) { return b.n - a.n; }).slice(0, 5);
 
       if (top.length) {
@@ -1109,27 +1109,27 @@
       updateRatingLabel(parseFloat(e.target.value) || 0);
     });
 
-    // 女优标签
-    function addActressFromInput() {
-      var input = $('actressInput');
+    // 演员标签
+    function addCastFromInput() {
+      var input = $('castInput');
       var v = input.value.trim().replace(/,$/, '');
-      if (v && tempActresses.indexOf(v) < 0) { tempActresses.push(v); renderActressTags(); }
+      if (v && tempCast.indexOf(v) < 0) { tempCast.push(v); renderActressTags(); }
       input.value = '';
       input.focus();
     }
-    $('actressInput').addEventListener('keydown', function (e) {
+    $('castInput').addEventListener('keydown', function (e) {
       if (e.key === 'Enter' || e.key === ',') {
         e.preventDefault();
-        addActressFromInput();
-      } else if (e.key === 'Backspace' && !e.target.value && tempActresses.length) {
-        tempActresses.pop(); renderActressTags();
+        addCastFromInput();
+      } else if (e.key === 'Backspace' && !e.target.value && tempCast.length) {
+        tempCast.pop(); renderActressTags();
       }
     });
-    $('actressAddBtn').addEventListener('click', addActressFromInput);
-    $('actressInputBox').addEventListener('click', function (e) {
+    $('castAddBtn').addEventListener('click', addCastFromInput);
+    $('castInputBox').addEventListener('click', function (e) {
       var del = e.target.getAttribute && e.target.getAttribute('data-del');
       if (del) {
-        tempActresses = tempActresses.filter(function (a) { return a !== del; });
+        tempCast = tempCast.filter(function (a) { return a !== del; });
         renderActressTags();
       }
     });
@@ -1173,8 +1173,8 @@
     $('detailBody').addEventListener('click', function (e) {
       if (e.target.id === 'detailCopyBtn') {
         var v = state.videos.filter(function (x) { return x.id === detailId; })[0];
-        if (v && v.magnet) {
-          copyText(v.magnet).then(function (ok) { showToast(ok ? '磁力链接已复制' : '复制失败'); });
+        if (v && v.link) {
+          copyText(v.link).then(function (ok) { showToast(ok ? '资源链接已复制' : '复制失败'); });
         }
       } else if (e.target.id === 'detailCoverImg') {
         var lb = $('lightbox');
